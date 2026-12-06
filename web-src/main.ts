@@ -2,7 +2,7 @@
  * 代码缩略图：每行 4px、每个字符 2px 的色块（像 WebStorm），按语法高亮着色；可见区画成可拖动的框。
  * 只画面板里看得见的那几百行，所以上万行的文件每帧也只画这么多。
  */
-import { CHAR_W, LINE_H, countsFromFolds, layout, lineForClick, lineForFrameTop, rows, type MapLayout, type Rows } from "./layout.ts";
+import { CHAR_W, LINE_H, countsFromFolds, frameStyle, layout, lineForClick, lineForFrameTop, rows, type MapLayout, type Rows } from "./layout.ts";
 import {
   openidea,
   type Change,
@@ -63,7 +63,7 @@ let rowMap: Rows = rows(1);
 /** 拖动中：指针按在框里的位置、指针当前位置、上次请求滚到的行。 */
 let drag: { grab: number; y: number; sent: number } | null = null;
 let hover = false;
-/** 指针在缩略图上：这时才画视口框（同 VS Code 的 showSlider: mouseover）。 */
+/** 指针在缩略图上：这时额外画出 1px 边框提示可拖动。 */
 let inside = false;
 let queued = false;
 
@@ -313,8 +313,8 @@ function draw() {
     ctx.fillRect(0, top, cw, bottom - top);
   }
 
-  // 可见区：指针在缩略图上或拖动时才画，淡淡的底色加 1px 边框，悬停在框上和拖动时更明显
-  if (inside || drag) drawFrame(m, dpr, w, fg, px);
+  // 可见区遮罩层：默认始终显示浅色遮罩（同 PyCharm），鼠标移入时加 1px 边框，悬停和拖动时更明显
+  drawFrame(m, dpr, w, fg, px, dark);
   ctx.globalAlpha = 1;
 
   // 看得见的行再往两头各多取一些，滚动时不闪
@@ -322,18 +322,21 @@ function draw() {
   ensureHighlights(Math.max(0, first - margin), Math.min(lines.length, last + margin));
 }
 
-function drawFrame(m: MapLayout, dpr: number, w: number, fg: string, px: number) {
+function drawFrame(m: MapLayout, dpr: number, w: number, fg: string, px: number, dark: boolean) {
   const lineH = Math.round(LINE_H * dpr);
   const top = Math.round(m.frameTop * dpr);
   const frameH = Math.max(Math.round(m.frameH * dpr), 2 * lineH);
+  const { fill, border } = frameStyle({ dark, inside, hover, drag: !!drag });
   ctx.fillStyle = fg;
-  ctx.globalAlpha = drag ? 0.16 : hover ? 0.11 : 0.07;
+  ctx.globalAlpha = fill;
   ctx.fillRect(0, top, w, frameH);
-  ctx.globalAlpha = drag ? 0.55 : hover ? 0.35 : 0.22;
-  ctx.fillRect(0, top, w, px);
-  ctx.fillRect(0, top + frameH - px, w, px);
-  ctx.fillRect(0, top, px, frameH);
-  ctx.fillRect(w - px, top, px, frameH);
+  if (border > 0) {
+    ctx.globalAlpha = border;
+    ctx.fillRect(0, top, w, px);
+    ctx.fillRect(0, top + frameH - px, w, px);
+    ctx.fillRect(0, top, px, frameH);
+    ctx.fillRect(w - px, top, px, frameH);
+  }
 }
 
 function ensureHighlights(from: number, to: number) {

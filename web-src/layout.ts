@@ -19,6 +19,28 @@ export interface MapLayout {
   travel: number;
 }
 
+export interface FrameState {
+  dark: boolean;
+  inside: boolean;
+  hover: boolean;
+  drag: boolean;
+}
+
+export interface FrameStyle {
+  /** 遮罩层底色的不透明度（0–1），默认始终可见（同 PyCharm）。 */
+  fill: number;
+  /** 1px 边框的不透明度（0–1）；平时为 0，鼠标移入或拖动时显示。 */
+  border: number;
+}
+
+/** 根据主题和指针状态决定可见区遮罩层与边框的不透明度。 */
+export function frameStyle({ dark, inside, hover, drag }: FrameState): FrameStyle {
+  if (drag) return { fill: dark ? 0.22 : 0.16, border: 0.55 };
+  if (hover) return { fill: dark ? 0.17 : 0.12, border: 0.35 };
+  if (inside) return { fill: dark ? 0.13 : 0.09, border: 0.22 };
+  return { fill: dark ? 0.12 : 0.08, border: 0 };
+}
+
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 /** 编辑器的行（可带小数）↔ 缩略图行（可带小数）。 */

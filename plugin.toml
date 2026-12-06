@@ -1,11 +1,11 @@
 id = "wildcatdownstairs.minimap"
 name = "Minimap"
-version = "0.1.4"
+version = "0.1.5"
 description = "A code minimap beside the editor: syntax colours, a draggable visible-area frame, click to jump. / 编辑器旁的代码缩略图：按语法配色，可拖动的可见区框，点击跳转。"
 authors = ["wildcatDownstairs"]
 homepage = "https://github.com/wildcatDownstairs/openidea-minimap"
 license = "MIT"
-change-notes = "0.1.4 — With OpenIDEA 0.1.48 or later: errors and warnings, VCS changes, the selection and caret line, folded code, soft-wrapped lines, the editor's tab size and semantic colours. / 配合 OpenIDEA 0.1.48 及以后：显示错误和警告、版本控制改动、选区和光标所在行，跟随折叠、自动换行和编辑器的 tab 宽度，并画出语义高亮颜色。"
+change-notes = "0.1.5 — Always show a translucent viewport overlay on the minimap (like PyCharm) so the visible code area is clear at a glance; border and stronger highlight appear on hover and drag. / 默认在缩略图上显示当前可见区的浅色遮罩层（同 PyCharm），无需悬停即可看出当前代码位置；鼠标移入时显示边框，悬停和拖动时更明显。"
 categories = ["tools"]
 icon = "icons/minimap.svg"
 icon-dark = "icons/minimap_dark.svg"

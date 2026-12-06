@@ -1,7 +1,7 @@
 // 运行：yarn test（Node 24 直接跑 TS）
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LINE_H, countsFromFolds, layout, lineForClick, lineForFrameTop, rows } from "./layout.ts";
+import { LINE_H, countsFromFolds, frameStyle, layout, lineForClick, lineForFrameTop, rows } from "./layout.ts";
 
 const view = (first: number, lineCount: number, visible = 40, pxPerLine = 20, pastEnd = 0) => {
   const clientHeight = visible * pxPerLine;
@@ -82,4 +82,17 @@ test("有折叠时，视口框和点击都按缩略图行算", () => {
   // 点在第 700 行的色块上：700 行居中
   const y = map.rowOf(700) * LINE_H + 1;
   assert.ok(Math.abs(lineForClick(m, v, y, map) + 20 - 700) < 1);
+});
+
+test("可见区遮罩：默认始终可见且无边框，移入/悬停/拖动逐步加深", () => {
+  for (const dark of [true, false]) {
+    const idle = frameStyle({ dark, inside: false, hover: false, drag: false });
+    const inside = frameStyle({ dark, inside: true, hover: false, drag: false });
+    const hover = frameStyle({ dark, inside: true, hover: true, drag: false });
+    const drag = frameStyle({ dark, inside: true, hover: true, drag: true });
+    assert.ok(idle.fill > 0, "默认状态下遮罩层必须可见");
+    assert.equal(idle.border, 0, "默认状态下不画边框");
+    assert.ok(inside.border > 0 && hover.border > inside.border && drag.border > hover.border);
+    assert.ok(inside.fill >= idle.fill && hover.fill > inside.fill && drag.fill > hover.fill);
+  }
 });
