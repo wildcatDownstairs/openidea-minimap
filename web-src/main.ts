@@ -14,6 +14,32 @@ import {
   type Selection,
 } from "./openidea.ts";
 import { sectionHeader, type SectionHeader } from "./sections.ts";
+import { loadText } from "./text.ts";
+
+let textMode = false;
+let paintText: Awaited<ReturnType<typeof loadText>> | undefined;
+let loading = false;
+function toggleText() {
+  if (loading) return;
+  if (paintText) {
+    textMode = !textMode;
+    redraw();
+    return;
+  }
+  loading = true;
+  void loadText().then((paint) => {
+    paintText = paint;
+    textMode = true;
+    redraw();
+  }).catch((err) => console.warn("minimap: text renderer", err))
+    .finally(() => { loading = false; });
+}
+
+// 文字模式也按设备像素取整，保证非整数缩放下绘制、点击和拖动共用相同行高。
+function rowHeight() {
+  const dpr = window.devicePixelRatio || 1;
+  return textMode ? Math.round(7 * dpr) / dpr : LINE_H;
+}
 
 const editor = openidea.editor!;
 const canvas = document.getElementById("map") as HTMLCanvasElement;
@@ -143,7 +169,7 @@ function redraw() {
 }
 
 function currentLayout(): MapLayout | null {
-  return view ? layout(view, canvas.clientHeight, rowMap) : null;
+  return view ? layout(view, canvas.clientHeight, rowMap, rowHeight()) : null;
 }
 
 function updateRows() {
@@ -181,9 +207,9 @@ function draw() {
   if (!m) return;
 
   // 全部按设备像素取整，滚动时字不会忽虚忽实
-  const lineH = Math.round(LINE_H * dpr);
+  const lineH = Math.round(rowHeight() * dpr);
   const glyphH = lineH - Math.max(1, Math.round(dpr)); // 行间留 1px 缝
-  const charW = CHAR_W * dpr;
+  const charW = (textMode ? 3.25 : CHAR_W) * dpr;
   const offset = Math.round(m.offset * dpr);
   const firstRow = Math.max(0, Math.floor(offset / lineH));
   const first = Math.floor(rowMap.lineAt(firstRow));
@@ -210,6 +236,13 @@ function draw() {
 
   // 先把所有字画成淡色，再按颜色分组叠上高亮：每种颜色只 fill 一次
   const fg = themeVar("--openidea-fg", "#888");
+  const dark = !!openidea.theme?.dark;
+  const bg = themeVar("--openidea-bg", "#fff");
+  if (textMode) {
+    ctx.font = `${6 * dpr}px Consolas, "Cascadia Mono", monospace`;
+    ctx.textBaseline = "top";
+    ctx.globalAlpha = 1;
+  }
   const groups = new Map<string, Path2D>();
   const base = new Path2D();
   for (let i = first; i < last; i++) {
@@ -220,6 +253,13 @@ function draw() {
     if (!runs.length) continue;
     // 自动换行：编辑器的折行列数拿不到，按「行宽 / 视觉行数」均分（只是近似）
     const wc = n > 1 ? Math.max(1, Math.ceil(runs[runs.length - 1]! / n)) : 0;
+    if (textMode && paintText) {
+      paintText(lines[i]!.slice(0, SCAN), tab, colors[i] ?? [], wc, maxX, n, (glyph, col, row, cells, color) => {
+        ctx.fillStyle = color ? (dark ? color : lightColor(color, bg)) : fg;
+        ctx.fillText(glyph, gx + col * charW, y + row * lineH, cells * charW);
+      });
+      continue;
+    }
     for (let r = 0; r < runs.length; r += 2) {
       if (!wc && runs[r]! >= maxX) break;
       rectWrapped(base, runs[r]!, runs[r + 1]!, y, wc, lineH, charW, glyphH);
@@ -242,8 +282,6 @@ function draw() {
       }
     }
   }
-  const dark = !!openidea.theme?.dark;
-  const bg = themeVar("--openidea-bg", "#fff");
   ctx.setTransform(1, 0, 0, 1, gx, 0);
   ctx.fillStyle = fg;
   ctx.globalAlpha = dark ? 0.3 : 0.18;
@@ -323,7 +361,7 @@ function draw() {
 }
 
 function drawFrame(m: MapLayout, dpr: number, w: number, fg: string, px: number, dark: boolean) {
-  const lineH = Math.round(LINE_H * dpr);
+  const lineH = Math.round(rowHeight() * dpr);
   const top = Math.round(m.frameTop * dpr);
   const frameH = Math.max(Math.round(m.frameH * dpr), 2 * lineH);
   const { fill, border } = frameStyle({ dark, inside, hover, drag: !!drag });
@@ -528,7 +566,7 @@ window.addEventListener("resize", redraw); // 换到不同 DPR 的屏幕
 function steer() {
   const m = currentLayout();
   if (!drag || !m || !view) return;
-  const line = lineForFrameTop(m, view, drag.y - drag.grab, rowMap);
+  const line = lineForFrameTop(m, view, drag.y - drag.grab, rowMap, rowHeight());
   // 已经在那儿了就不再发：编辑器不动就没有新的 viewport，校正自然停下
   if (Math.abs(line - drag.sent) < 0.01) return;
   drag.sent = line;
@@ -543,9 +581,13 @@ function inFrame(y: number): boolean {
 canvas.addEventListener("pointerdown", (e) => {
   const m = currentLayout();
   if (!m || !view || e.button !== 0) return;
+  if (e.shiftKey) {
+    toggleText();
+    return;
+  }
   if (!inFrame(e.offsetY)) {
     // 点击只跳转，不开始拖动：跳过去后框不在指针下，接着拖会按滚动比例再跳一次
-    void editor.scrollTo(lineForClick(m, view, e.offsetY, rowMap));
+    void editor.scrollTo(lineForClick(m, view, e.offsetY, rowMap, rowHeight()));
     return;
   }
   drag = { grab: e.offsetY - m.frameTop, y: e.offsetY, sent: -1 };

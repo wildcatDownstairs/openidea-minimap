@@ -5,6 +5,7 @@
 [OpenIDEA](https://github.com/l0ng-ai/openidea) 的代码缩略图插件：编辑器右侧按语法高亮画出整个文件
 （每行 4px、每个字符 2px 的色块），当前可见区画成一个框。
 
+- 按住 Shift 单击缩略图，可在[色块和文字](docs/text-mode.png)之间切换。面板重新加载时恢复默认的色块模式。
 - 点击缩略图：编辑器跳到点中的那一行，并把它放在中间
 - 拖动框：编辑器跟着滚动；滚轮交给编辑器
 - 默认始终以浅色遮罩层标出当前可见区（同 PyCharm）；鼠标移到缩略图上时显示边框，悬停和拖动时更明显
@@ -36,6 +37,7 @@ Settings › Plugins › Available 里搜索 Minimap 安装；或从
 ```
 plugin.toml        清单
 icons/             插件图标（亮色、暗色）
+renderer/          用 Rust 编写的文字排版模块，编译为 WebAssembly 供面板调用
 web-src/           页面源码（TypeScript + Vite）
   main.ts          绘制和交互
   layout.ts        缩略图几何（视口框位置、拖动换算）
@@ -48,14 +50,15 @@ docs/              README 里的截图（不进插件包）
 
 ## 构建
 
-需要 Node 24（测试直接跑 TS）和 Yarn 4。
+需要 Node 24（测试直接跑 TS）、Yarn 4 和 Rust（含 Cargo）。
 
 ```bash
+rustup target add wasm32-unknown-unknown
 yarn install
 ```
 
 ```bash
-yarn build    # 类型检查 + 输出到 web/
+yarn build    # Rust → Wasm + 类型检查 + 输出到 web/
 ```
 
 ```bash

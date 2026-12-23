@@ -3,3 +3,4 @@ node_modules/
 web/
 .yarn/
 *.oiplugin
+/renderer/target/

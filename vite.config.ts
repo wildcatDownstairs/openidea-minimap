@@ -6,5 +6,6 @@ export default defineConfig({
   base: "./",
   // 不压缩：包里的 JS 和源码能直接对照（registry 审核要看）
   // 不要 modulepreload 的 polyfill：页面只有一个模块，用不上
-  build: { outDir: "../web", emptyOutDir: true, minify: false, modulePreload: { polyfill: false } },
+  // 将小型 Wasm 内联，沙箱面板无需再发起资源请求。
+  build: { assetsInlineLimit: 32768, outDir: "../web", emptyOutDir: true, minify: false, modulePreload: { polyfill: false } },
 });
